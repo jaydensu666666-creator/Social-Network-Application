@@ -76,6 +76,10 @@ public:
     // Pre: fname is a valid file name
     // Post: writes posts to file
     int writePosts(char* fname);
+
+    // Pre: query is a user-name search string
+    // Post: returns IDs whose names contain query, ignoring case
+    std::vector<int> searchUsers(const std::string& query);
 private:
     std::vector<User*> users_;
     

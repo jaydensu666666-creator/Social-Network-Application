@@ -5,6 +5,7 @@
 #include <queue> // for bfs
 #include <stack> // for dfs
 #include <algorithm>
+#include <cctype>
 
 using namespace std;
 
@@ -46,13 +47,37 @@ int Network::deleteConnection(string s1, string s2) {
 }
 
 int Network::getId(string name) {
-    for (int i = 0; i < users_.size(); i++) {
+    for (size_t i = 0; i < users_.size(); i++) {
         // run through all the users and return correct index
         if (users_[i]->getName() == name) {
-            return i;
+            return static_cast<int>(i);
         }
     }
     return -1;
+}
+
+vector<int> Network::searchUsers(const string& query) {
+    vector<int> matches;
+
+    if (query.empty()) {
+        return matches;
+    }
+
+    string lowercaseQuery = query;
+    transform(lowercaseQuery.begin(), lowercaseQuery.end(), lowercaseQuery.begin(),
+              [](unsigned char character) { return static_cast<char>(tolower(character)); });
+
+    for (size_t i = 0; i < users_.size(); i++) {
+        string lowercaseName = users_[i]->getName();
+        transform(lowercaseName.begin(), lowercaseName.end(), lowercaseName.begin(),
+                  [](unsigned char character) { return static_cast<char>(tolower(character)); });
+
+        if (lowercaseName.find(lowercaseQuery) != string::npos) {
+            matches.push_back(static_cast<int>(i));
+        }
+    }
+
+    return matches;
 }
 
 int Network::readUsers(char *fname) {
@@ -138,7 +163,7 @@ int Network::numUsers() {
 }
 
 User* Network::getUser(int id) {
-    if (id < 0 || id >= users_.size()) {
+    if (id < 0 || id >= static_cast<int>(users_.size())) {
         return nullptr;
     }
     return users_[id];
@@ -148,7 +173,7 @@ vector<int> Network::shortestPath(int from, int to) {
     vector<int> path;
     
     // path check
-    if (from < 0 || from >= users_.size() || to < 0 || to >= users_.size()) {
+    if (from < 0 || from >= static_cast<int>(users_.size()) || to < 0 || to >= static_cast<int>(users_.size())) {
         return path;
     }
     
@@ -189,7 +214,7 @@ vector<int> Network::shortestPath(int from, int to) {
 vector<int> Network::distanceUser(int from, int& to, int distance) {
     vector<int> path;
     
-    if (from < 0 || from >= users_.size()) {
+    if (from < 0 || from >= static_cast<int>(users_.size())) {
         to = -1;
         return path;
     }
@@ -239,7 +264,7 @@ vector<int> Network::distanceUser(int from, int& to, int distance) {
 vector<int> Network::suggestFriends(int who, int& score) {
     vector<int> suggestions;
     
-    if (who < 0 || who >= users_.size()) {
+    if (who < 0 || who >= static_cast<int>(users_.size())) {
         score = 0;
         return suggestions;
     }
@@ -258,7 +283,7 @@ vector<int> Network::suggestFriends(int who, int& score) {
     
     score = 0;
     
-    for (int i = 0; i < scores.size(); i++) {
+    for (size_t i = 0; i < scores.size(); i++) {
         if (scores[i] > score) {
             score = scores[i];
         }
@@ -268,7 +293,7 @@ vector<int> Network::suggestFriends(int who, int& score) {
         return suggestions;
     }
     
-    for (int i = 0; i < scores.size(); i++) {
+    for (size_t i = 0; i < scores.size(); i++) {
         if (scores[i] == score) {
             suggestions.push_back(i);
         }
@@ -281,12 +306,12 @@ vector<vector<int> > Network::groups() {
     vector<vector<int> > result;
     vector<bool> visited(users_.size(), false);
     
-    for (int i = 0; i < users_.size(); i++) {
+    for (size_t i = 0; i < users_.size(); i++) {
         if (!visited[i]) {
             vector<int> component;
             stack<int> stk;
             
-            stk.push(i);
+            stk.push(static_cast<int>(i));
             
             while (!stk.empty()) {
                 int current = stk.top();
@@ -298,7 +323,7 @@ vector<vector<int> > Network::groups() {
                     
                     for (int neighbor : users_[current]->getFriends()) {
                         if (!visited[neighbor]) {
-                            stk.push(neighbor);
+                            stk.push(static_cast<int>(neighbor));
                         }
                     }
                 }
@@ -314,7 +339,7 @@ vector<vector<int> > Network::groups() {
 void Network::addPost(int ownerId, string message, int likes, bool isIncoming, string authorName, bool isPublic) {
     int messageId = 0;
 
-    for (int i = 0; i < users_.size(); i++) {
+    for (size_t i = 0; i < users_.size(); i++) {
         messageId += users_[i]->getPosts().size();
     }
 
@@ -399,10 +424,10 @@ int Network::writePosts(char* fname) {
 
     vector<Post*> allPosts;
 
-    for (int i = 0; i < users_.size(); i++) {
+    for (size_t i = 0; i < users_.size(); i++) {
         vector<Post*> posts = users_[i]->getPosts();
 
-        for (int j = 0; j < posts.size(); j++) {
+        for (size_t j = 0; j < posts.size(); j++) {
             allPosts.push_back(posts[j]);
         }
     }
@@ -414,7 +439,7 @@ int Network::writePosts(char* fname) {
 
     file << allPosts.size() << endl;
 
-    for (int i = 0; i < allPosts.size(); i++) {
+    for (size_t i = 0; i < allPosts.size(); i++) {
         Post* p = allPosts[i];
 
         file << p->getMessageId() << endl;

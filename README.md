@@ -12,6 +12,10 @@ A desktop social networking application built with C++ and Qt. It provides a sma
 - Create public posts or incoming posts when posting on another user's profile
 - Hide private incoming posts from users viewing someone else's profile
 - Persist users, friendships, and posts to text files
+- Demo login using `Aled Montes`, with writable demo data isolated from repository files
+- Partial, case-insensitive user search with selectable results
+- Clear login and account-registration validation
+- Logout and return-to-login support
 
 ## Technologies
 
@@ -68,6 +72,21 @@ Running the executable from the project directory keeps `users.txt` and `posts.t
 
 Using Qt Creator, open `SocialNetwork.pro`, configure a Qt 6 kit, and run the project. If Qt Creator uses Command Line Tools instead of the Xcode SDK, set the project kit to use the Xcode toolchain.
 
+## Quick Demo
+
+1. Launch **Social Network**.
+2. Click **Login as Demo User**. The app opens `Aled Montes`, a sample account with multiple friends and posts.
+3. Search with `Aled`, `Gray`, or `Alysha`. Partial and case-insensitive matches open directly or appear in a selectable results list.
+4. Select a friend in the friends table to open that profile.
+5. View recent posts and friend suggestions on the demo user's profile.
+6. Use **Add Friend**, **Delete Friend**, or **Add Post** to try interactions.
+7. Demo changes are copied to the current user's application-data directory; the repository's `users.txt` and `posts.txt` remain unchanged.
+8. Use **Log Out** to return to the login screen.
+
+## Screenshots
+
+For a portfolio presentation, include screenshots of the login screen, demo profile, selectable search results, friend suggestions, and the post interaction area.
+
 ## File-Based Persistence
 
 The application reads `users.txt` and `posts.txt` at startup and rewrites them after account creation, friendship changes, or post creation.
@@ -75,12 +94,10 @@ The application reads `users.txt` and `posts.txt` at startup and rewrites them a
 - `users.txt` stores the user count, IDs, names, birth years, ZIP codes, and friendship lists.
 - `posts.txt` stores message IDs, messages, owner IDs, like counts, privacy, and incoming-post authors.
 
-These files are required for the sample network and are modified when the application saves changes. Back up both files before running persistence operations.
+These files are required for the sample network. Normal account creation and interactions persist to the files in the application's data-file location. Demo sessions start with fresh copies in the user's application-data directory so demo changes do not modify the repository's sample files.
 
 ## Data and Privacy Notes
 
-The project contains 152 sample users and 411 posts. `users.txt` includes names, birth years, ZIP codes, and friendship lists; `posts.txt` contains post text and incoming-post authors. No email addresses, phone numbers, or credentials were detected in a basic text scan. Because names, birth years, and ZIP codes can be sensitive or identifying when connected to real people, replace or anonymize any real-world entries before public release.
+The sample data contains names, birth years, ZIP codes, friendship lists, and posts. No passwords, email addresses, or phone numbers are used by the app. Review the data before redistribution and replace any entries that might identify real people.
 
-## Notes
-
-The project does not include authentication, passwords, encryption, or a database. Names and profile data in the text files are sample data and should be reviewed before uploading or sharing the repository.
+This is a local demo application; it does not provide password-based authentication, encryption, or a remote database.
