@@ -1,12 +1,16 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+#include <QColor>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QPalette>
+#include <QStandardPaths>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QStringList>
+#include <QTextEdit>
 #include <vector>
 #include <set>
 #include <string>
@@ -33,6 +37,52 @@ std::string dataFilePath(const char* fileName) {
 
     return workingDirectoryFile.toStdString();
 }
+
+std::string demoDataFilePath(const char* fileName) {
+    QString base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir().mkpath(base);
+    return QDir(base).filePath(fileName).toStdString();
+}
+
+bool resetDemoFiles() {
+    QString base = QString::fromStdString(demoDataFilePath(""));
+    QDir().mkpath(base);
+
+    for (const char* fileName : {"users.txt", "posts.txt"}) {
+        QString source = QString::fromStdString(dataFilePath(fileName));
+        QString destination = QString::fromStdString(demoDataFilePath(fileName));
+        if (!QFile::exists(source)) {
+            return false;
+        }
+        QFile::remove(destination);
+        if (!QFile::copy(source, destination)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void configureTextEdit(QTextEdit* textEdit) {
+    textEdit->setAutoFillBackground(true);
+    QPalette palette = textEdit->palette();
+    palette.setColor(QPalette::Base, QColor("#ffffff"));
+    palette.setColor(QPalette::Text, QColor("#202124"));
+    palette.setColor(QPalette::PlaceholderText, QColor("#70757a"));
+    palette.setColor(QPalette::Highlight, QColor("#1976d2"));
+    palette.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    textEdit->setPalette(palette);
+}
+
+void configureTable(QTableWidget* table) {
+    table->setAutoFillBackground(true);
+    QPalette palette = table->palette();
+    palette.setColor(QPalette::Base, QColor("#ffffff"));
+    palette.setColor(QPalette::AlternateBase, QColor("#f8fafc"));
+    palette.setColor(QPalette::Text, QColor("#202124"));
+    palette.setColor(QPalette::Highlight, QColor("#1976d2"));
+    palette.setColor(QPalette::HighlightedText, QColor("#ffffff"));
+    table->setPalette(palette);
+}
 }
 
 MainWindow::MainWindow(QWidget *parent)
@@ -40,8 +90,16 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
     , currentUserId_(-1)
     , displayedUserId_(-1)
+    , demoMode_(false)
 {
     ui->setupUi(this);
+    setWindowTitle("Social Network");
+
+    ui->nameTextEdit->setPlaceholderText("Example: Aled Montes");
+    ui->searchTextEdit->setPlaceholderText("Try 'Aled' or 'Gray'");
+    ui->newNameTextEdit->setPlaceholderText("Full name");
+    ui->yearTextEdit->setPlaceholderText("Birth year");
+    ui->zipTextEdit->setPlaceholderText("ZIP code");
 
     std::string usersFile = dataFilePath("users.txt");
     network_.readUsers(usersFile.data());
@@ -63,6 +121,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->relationshipLabel->hide();
     ui->postTextEdit->hide();
     ui->addPostButton->hide();
+    ui->logoutButton->hide();
+    ui->searchResultsTable->hide();
 
     connect(ui->loginButton, &QPushButton::clicked,
             this, &MainWindow::loginButtonClicked);
@@ -90,6 +150,39 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(ui->createAccountButton, &QPushButton::clicked,
             this, &MainWindow::createAccountButtonClicked);
+
+    connect(ui->demoLoginButton, &QPushButton::clicked,
+            this, &MainWindow::demoLoginButtonClicked);
+
+    connect(ui->logoutButton, &QPushButton::clicked,
+            this, &MainWindow::logoutButtonClicked);
+
+    connect(ui->searchResultsTable, &QTableWidget::cellClicked,
+            this, &MainWindow::searchResultClicked);
+
+    setStyleSheet(
+        "QMainWindow { background: #f4f6f8; }"
+        "QLabel { color: #263238; background: transparent; }"
+        "QPushButton { background: #1976d2; color: #ffffff; border-radius: 4px; padding: 6px; }"
+        "QPushButton:hover { background: #1565c0; }"
+        "QPushButton:pressed { background: #0d47a1; }"
+        "QTextEdit { background: #ffffff; color: #202124; border: 1px solid #b0bec5; border-radius: 3px; selection-background-color: #1976d2; selection-color: #ffffff; }"
+        "QTableWidget { background: #ffffff; color: #202124; alternate-background-color: #f8fafc; border: 1px solid #cfd8dc; selection-background-color: #1976d2; selection-color: #ffffff; }"
+        "QTableWidget::item { color: #202124; }"
+        "QTableWidget::item:selected { background: #1976d2; color: #ffffff; }"
+        "QHeaderView::section { background: #e8eef3; color: #263238; }"
+        "QMenuBar, QStatusBar { background: #ffffff; color: #263238; }");
+
+    configureTextEdit(ui->nameTextEdit);
+    configureTextEdit(ui->searchTextEdit);
+    configureTextEdit(ui->newNameTextEdit);
+    configureTextEdit(ui->yearTextEdit);
+    configureTextEdit(ui->zipTextEdit);
+    configureTextEdit(ui->postTextEdit);
+
+    configureTable(ui->friendsTable);
+    configureTable(ui->suggestionsTable);
+    configureTable(ui->searchResultsTable);
 }
 
 MainWindow::~MainWindow()
@@ -103,8 +196,13 @@ void MainWindow::loginButtonClicked() {
 
     int userId = network_.getId(name);
 
+    if (qname.isEmpty()) {
+        ui->nameLabel->setText("Enter an existing name, for example 'Aled Montes'.");
+        return;
+    }
+
     if(userId == -1) {
-        ui->nameLabel->setText("Invalid name.");
+        ui->nameLabel->setText("Account not found. Check spelling or use Login as Demo User.");
         ui->nameTextEdit->clear();
     } else {
         currentUserId_ = userId;
@@ -112,6 +210,7 @@ void MainWindow::loginButtonClicked() {
         ui->nameLabel->hide();
         ui->nameTextEdit->hide();
         ui->loginButton->hide();
+        ui->demoLoginButton->hide();
         ui->createAccountLabel->hide();
         ui->newNameTextEdit->hide();
         ui->yearTextEdit->hide();
@@ -121,6 +220,7 @@ void MainWindow::loginButtonClicked() {
         ui->searchLabel->show();
         ui->searchTextEdit->show();
         ui->searchButton->show();
+        ui->logoutButton->show();
 
         showProfilePage(currentUserId_);
     }
@@ -248,6 +348,9 @@ void MainWindow::friendClicked(int row, int column) {
     int friendId = network_.getId(friendName);
 
     if (friendId != -1) {
+        ui->searchResultsTable->hide();
+        ui->relationshipLabel->hide();
+        ui->searchTextEdit->clear();
         showProfilePage(friendId);
     }
 }
@@ -259,7 +362,7 @@ void MainWindow::addFriendButtonClicked() {
         network_.addConnection(network_.getUser(currentUserId_)->getName(),
                                displayedUser->getName());
 
-        std::string usersFile = dataFilePath("users.txt");
+        std::string usersFile = demoMode_ ? demoDataFilePath("users.txt") : dataFilePath("users.txt");
         network_.writeUsers(usersFile.data());
 
         showProfilePage(displayedUserId_);
@@ -273,7 +376,7 @@ void MainWindow::deleteFriendButtonClicked() {
         network_.deleteConnection(network_.getUser(currentUserId_)->getName(),
                                   displayedUser->getName());
 
-        std::string usersFile = dataFilePath("users.txt");
+        std::string usersFile = demoMode_ ? demoDataFilePath("users.txt") : dataFilePath("users.txt");
         network_.writeUsers(usersFile.data());
 
         showProfilePage(displayedUserId_);
@@ -297,7 +400,7 @@ void MainWindow::suggestionClicked(int row, int column) {
 
     network_.addConnection(myName, suggestedName);
 
-    std::string usersFile = dataFilePath("users.txt");
+    std::string usersFile = demoMode_ ? demoDataFilePath("users.txt") : dataFilePath("users.txt");
     network_.writeUsers(usersFile.data());
 
     showProfilePage(currentUserId_);
@@ -320,7 +423,7 @@ void MainWindow::addPostButtonClicked() {
         network_.addPost(displayedUserId_, message, 0, true, authorName, true);
     }
 
-    std::string postsFile = dataFilePath("posts.txt");
+    std::string postsFile = demoMode_ ? demoDataFilePath("posts.txt") : dataFilePath("posts.txt");
     network_.writePosts(postsFile.data());
 
     ui->postTextEdit->clear();
@@ -334,17 +437,58 @@ void MainWindow::backToMyProfileClicked()
 }
 
 void MainWindow::searchButtonClicked() {
-    QString qname = ui->searchTextEdit->toPlainText().trimmed();
-    string name = qname.toStdString();
+    QString queryText = ui->searchTextEdit->toPlainText().trimmed();
 
-    int userId = network_.getId(name);
-
-    if (userId == -1) {
+    if (queryText.isEmpty()) {
         ui->relationshipLabel->show();
-        ui->relationshipLabel->setText("User not found.");
-        ui->searchTextEdit->clear();
+        ui->relationshipLabel->setText("Enter part of a name, such as 'Aled' or 'Gray'.");
+        ui->searchResultsTable->hide();
+        return;
     }
-    else {
+
+    std::vector<int> matches = network_.searchUsers(queryText.toStdString());
+
+    if (matches.empty()) {
+        ui->relationshipLabel->show();
+        ui->relationshipLabel->setText(QString("No users found for \"%1\".").arg(queryText));
+        ui->searchResultsTable->hide();
+        ui->searchTextEdit->clear();
+        return;
+    }
+
+    if (matches.size() == 1) {
+        ui->searchResultsTable->hide();
+        ui->searchTextEdit->clear();
+        ui->relationshipLabel->hide();
+        showProfilePage(matches.front());
+        return;
+    }
+
+    ui->relationshipLabel->show();
+    ui->relationshipLabel->setText(QString::number(matches.size()) + " matches. Select a name below.");
+    ui->searchResultsTable->show();
+    ui->searchResultsTable->setRowCount(static_cast<int>(matches.size()));
+    ui->searchResultsTable->setColumnCount(1);
+    ui->searchResultsTable->setHorizontalHeaderLabels(QStringList() << "Search Results");
+
+    for (int row = 0; row < static_cast<int>(matches.size()); row++) {
+        User* match = network_.getUser(matches[row]);
+        ui->searchResultsTable->setItem(row, 0,
+            new QTableWidgetItem(QString::fromStdString(match->getName())));
+    }
+}
+
+void MainWindow::searchResultClicked(int row, int column) {
+    (void)column;
+    QTableWidgetItem* item = ui->searchResultsTable->item(row, 0);
+    if (item == nullptr) {
+        return;
+    }
+
+    int userId = network_.getId(item->text().toStdString());
+    if (userId != -1) {
+        ui->searchResultsTable->hide();
+        ui->relationshipLabel->hide();
         ui->searchTextEdit->clear();
         showProfilePage(userId);
     }
@@ -374,17 +518,26 @@ void MainWindow::createAccountButtonClicked() {
     int zip = qzip.toInt(&validZip);
 
     if (!validYear || !validZip) {
-        ui->createStatusLabel->setText("Year and zip must be numbers.");
+        ui->createStatusLabel->setText("Enter a numeric birth year and ZIP code.");
+        return;
+    }
+
+    if (year < 1900 || year > 2100) {
+        ui->createStatusLabel->setText("Enter a birth year between 1900 and 2100.");
+        return;
+    }
+
+    if (zip < 0 || zip > 99999) {
+        ui->createStatusLabel->setText("Enter a valid 5-digit ZIP code.");
         return;
     }
 
     set<int> friends;
     int id = network_.numUsers();
     User* newUser = new User(id, name, year, zip, friends);
-
     network_.addUser(newUser);
 
-    std::string usersFile = dataFilePath("users.txt");
+    std::string usersFile = demoMode_ ? demoDataFilePath("users.txt") : dataFilePath("users.txt");
     network_.writeUsers(usersFile.data());
 
     currentUserId_ = id;
@@ -392,6 +545,7 @@ void MainWindow::createAccountButtonClicked() {
     ui->nameLabel->hide();
     ui->nameTextEdit->hide();
     ui->loginButton->hide();
+    ui->demoLoginButton->hide();
     ui->createAccountLabel->hide();
     ui->newNameTextEdit->hide();
     ui->yearTextEdit->hide();
@@ -401,6 +555,73 @@ void MainWindow::createAccountButtonClicked() {
     ui->searchLabel->show();
     ui->searchTextEdit->show();
     ui->searchButton->show();
+    ui->logoutButton->show();
 
     showProfilePage(currentUserId_);
+}
+
+void MainWindow::demoLoginButtonClicked() {
+    if (!resetDemoFiles()) {
+        ui->nameLabel->setText("Demo data could not be prepared. Use an existing account instead.");
+        return;
+    }
+
+    demoMode_ = true;
+    network_ = Network();
+
+    std::string usersFile = demoDataFilePath("users.txt");
+    std::string postsFile = demoDataFilePath("posts.txt");
+
+    if (network_.readUsers(usersFile.data()) != 0 || network_.readPosts(postsFile.data()) != 0) {
+        ui->nameLabel->setText("Demo data could not be loaded. Try again or use normal login.");
+        demoMode_ = false;
+        return;
+    }
+
+    ui->nameTextEdit->setPlainText("Aled Montes");
+    loginButtonClicked();
+}
+
+void MainWindow::logoutButtonClicked() {
+    demoMode_ = false;
+    network_ = Network();
+
+    std::string usersFile = dataFilePath("users.txt");
+    std::string postsFile = dataFilePath("posts.txt");
+    network_.readUsers(usersFile.data());
+    network_.readPosts(postsFile.data());
+
+    currentUserId_ = -1;
+    displayedUserId_ = -1;
+
+    ui->profileLabel->hide();
+    ui->friendsTable->hide();
+    ui->postsLabel->hide();
+    ui->backButton->hide();
+    ui->suggestionsTable->hide();
+    ui->addFriendButton->hide();
+    ui->deleteFriendButton->hide();
+    ui->searchLabel->hide();
+    ui->searchTextEdit->hide();
+    ui->searchButton->hide();
+    ui->searchResultsTable->hide();
+    ui->relationshipLabel->hide();
+    ui->postTextEdit->hide();
+    ui->addPostButton->hide();
+    ui->logoutButton->hide();
+
+    ui->nameLabel->show();
+    ui->nameTextEdit->show();
+    ui->loginButton->show();
+    ui->demoLoginButton->show();
+    ui->createAccountLabel->show();
+    ui->newNameTextEdit->show();
+    ui->yearTextEdit->show();
+    ui->zipTextEdit->show();
+    ui->createAccountButton->show();
+    ui->createStatusLabel->show();
+
+    ui->nameLabel->setText("Login to an existing account");
+    ui->nameTextEdit->clear();
+    ui->createStatusLabel->clear();
 }

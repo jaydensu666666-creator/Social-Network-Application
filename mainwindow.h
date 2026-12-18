@@ -29,11 +29,15 @@ public:
     void suggestionClicked(int row, int column);
     void searchButtonClicked();
     void createAccountButtonClicked();
+    void demoLoginButtonClicked();
+    void logoutButtonClicked();
+    void searchResultClicked(int row, int column);
 
 private:
     Ui::MainWindow *ui;
     Network network_;
     int currentUserId_;
     int displayedUserId_;
+    bool demoMode_;
 };
 #endif // MAINWINDOW_H
