@@ -83,7 +83,8 @@ Requirements:
 The clean build was verified with Qt 6.12.0, Xcode 26.2 (Clang 17), and the macOS 26.2 SDK.
 
 ```sh
-cd /path/to/Social-Network-Application
+git clone https://github.com/jaydensu666666-creator/Social-Network-Application.git
+cd Social-Network-Application
 mkdir -p build
 cd build
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
