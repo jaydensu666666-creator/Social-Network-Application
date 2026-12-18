@@ -1,6 +1,31 @@
 # Social Network Application
 
-A desktop social networking application built with C++ and Qt. It provides a small sample network with account creation, login, profiles, friendships, friend suggestions, and posts.
+A desktop social networking application built with C++ and Qt. It provides a sample network of **152 users and 407 posts**, with account creation, login, profiles, friendships, friend suggestions, and posts.
+
+## Screenshots
+
+<table>
+	<tr>
+		<td width="50%" align="center">
+			<img src="screenshots/login.png" alt="Social Network login screen" width="100%"><br>
+			<strong>Login</strong><br>Sign in or start a demo session.
+		</td>
+		<td width="50%" align="center">
+			<img src="screenshots/profile.png" alt="Aled Montes profile with friends and posts" width="100%"><br>
+			<strong>My profile</strong><br>Browse friends, suggestions, and recent posts.
+		</td>
+	</tr>
+	<tr>
+		<td width="50%" align="center">
+			<img src="screenshots/search.png" alt="Search results for users" width="100%"><br>
+			<strong>Search</strong><br>Find users with partial, case-insensitive search.
+		</td>
+		<td width="50%" align="center">
+			<img src="screenshots/friend-profile.png" alt="A friend's profile" width="100%"><br>
+			<strong>Friend profile</strong><br>Open a friend's profile and explore their network.
+		</td>
+	</tr>
+</table>
 
 ## Features
 
@@ -82,10 +107,6 @@ Using Qt Creator, open `SocialNetwork.pro`, configure a Qt 6 kit, and run the pr
 6. Use **Add Friend**, **Delete Friend**, or **Add Post** to try interactions.
 7. Demo changes are copied to the current user's application-data directory; the repository's `users.txt` and `posts.txt` remain unchanged.
 8. Use **Log Out** to return to the login screen.
-
-## Screenshots
-
-For a portfolio presentation, include screenshots of the login screen, demo profile, selectable search results, friend suggestions, and the post interaction area.
 
 ## File-Based Persistence
 
